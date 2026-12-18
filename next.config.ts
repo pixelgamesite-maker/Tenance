@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Auth reads cookies, which makes the workspace routes dynamic. We keep the
+  // predictable default rendering model rather than Cache Components for now;
+  // it can be revisited once the data layer is stable.
   turbopack: {
     rules: {
       "*.css": {

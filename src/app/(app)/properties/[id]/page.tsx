@@ -1,24 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  getProperty,
-  getProperties,
-  getUnits,
-  getActiveLease,
-  rentStatus,
-  getRepairsForUnit,
-} from "@/lib/data";
+import { loadProperty, demoPropertyIds } from "@/lib/data";
 import { naira, shortDate } from "@/lib/format";
-import {
-  RentBadge,
-  UnitStatusBadge,
-  Card,
-  DemoBanner,
-} from "@/components/ui";
+import { RentBadge, UnitStatusBadge, Card, DemoBanner } from "@/components/ui";
+import { ConfirmPaymentButton } from "@/components/confirm-payment-button";
+import { hasSupabase } from "@/lib/supabase/config";
 
-// Pre-render the known demo properties.
+// Prerender the demo properties in demo mode; in Supabase mode render on demand.
 export function generateStaticParams() {
-  return getProperties().map((p) => ({ id: p.id }));
+  return hasSupabase() ? [] : demoPropertyIds().map((id) => ({ id }));
 }
 
 export default async function PropertyPage({
@@ -27,18 +17,14 @@ export default async function PropertyPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params; // Next 16: params is async
-  const property = getProperty(id);
-  if (!property) notFound();
-
-  const units = getUnits(property.id);
+  const data = await loadProperty(id);
+  if (!data) notFound();
+  const { property, units } = data;
 
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href="/properties"
-          className="text-sm text-navy-700 underline"
-        >
+        <Link href="/properties" className="text-sm text-navy-700 underline">
           ← Properties
         </Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -48,19 +34,15 @@ export default async function PropertyPage({
               {property.area}, {property.city}, {property.state}
             </p>
           </div>
-          <DemoBanner />
+          {!hasSupabase() && <DemoBanner />}
         </div>
       </div>
 
       <Card title={`Units (${units.length})`}>
         <ul className="divide-y divide-border">
-          {units.map((unit) => {
-            const lease = getActiveLease(unit.id);
-            const status = rentStatus(unit);
-            const openRepairs = getRepairsForUnit(unit.id).filter(
-              (r) => r.status !== "confirmed",
-            ).length;
-
+          {units.map(({ unit, lease, status, openRepairs }) => {
+            const canConfirm =
+              lease && (status === "due_soon" || status === "overdue");
             return (
               <li
                 key={unit.id}
@@ -85,8 +67,7 @@ export default async function PropertyPage({
                     )}
                     {openRepairs > 0 && (
                       <>
-                        {" "}
-                        ·{" "}
+                        {" · "}
                         <span className="text-soon">
                           {openRepairs} open repair
                           {openRepairs > 1 ? "s" : ""}
@@ -94,6 +75,15 @@ export default async function PropertyPage({
                       </>
                     )}
                   </p>
+                  {canConfirm && lease && (
+                    <div className="mt-2">
+                      <ConfirmPaymentButton
+                        leaseId={lease.id}
+                        amount={lease.rentAmount}
+                        period={`${new Date(lease.dueDate).getFullYear()} annual`}
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <UnitStatusBadge status={unit.status} />

@@ -1,17 +1,20 @@
 import Link from "next/link";
-import { landlordName } from "@/lib/data";
+import { landlordLabel } from "@/lib/data";
+import { hasSupabase } from "@/lib/supabase/config";
 
 const nav = [
   { href: "/dashboard", label: "Overview" },
   { href: "/properties", label: "Properties" },
 ];
 
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const name = await landlordLabel();
+  const live = hasSupabase();
+
   return (
     <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
-      {/* Sidebar (desktop) / top bar (mobile) */}
       <aside className="flex flex-col gap-1 border-b border-navy-700 bg-navy px-4 py-4 text-white md:border-b-0 md:border-r">
         <div className="flex items-center justify-between md:block">
           <Link href="/dashboard" className="text-xl font-bold">
@@ -33,7 +36,17 @@ export default function AppLayout({
         <div className="mt-auto hidden border-t border-white/10 pt-3 text-xs text-white/60 md:block">
           Signed in as
           <br />
-          <span className="text-white/90">{landlordName()}</span>
+          <span className="text-white/90">{name || "Demo landlord"}</span>
+          {live && (
+            <form action="/auth/signout" method="post" className="mt-2">
+              <button
+                type="submit"
+                className="text-white/70 underline hover:text-white"
+              >
+                Sign out
+              </button>
+            </form>
+          )}
         </div>
       </aside>
 

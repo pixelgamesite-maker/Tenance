@@ -1,120 +1,185 @@
-// Data accessors. Today these read the in-repo seed; the signatures are written
-// so a Supabase-backed implementation can replace the bodies without touching
-// the screens. "Now" is injected so rent status is deterministic in the demo.
+// Source-agnostic view loaders. Each returns a view model the screens render.
+// In demo mode they compose the seed; when Supabase is configured they compose
+// rows fetched under row-level security. Composition is identical for both.
 
 import {
-  properties,
-  units,
-  leases,
-  payments,
-  repairs,
-  activity,
+  properties as seedProperties,
+  units as seedUnits,
+  leases as seedLeases,
+  payments as seedPayments,
+  repairs as seedRepairs,
+  expenses as seedExpenses,
+  activity as seedActivity,
   DEMO_LANDLORD,
 } from "./seed";
-import type { Property, Unit, Lease, RentStatus, Repair } from "./types";
+import type {
+  Property,
+  Unit,
+  Lease,
+  Payment,
+  Repair,
+  Expense,
+  ActivityEntry,
+  RentStatus,
+} from "./types";
+import { rentStatusFrom, computePortfolio, type Portfolio } from "./derive";
+import { hasSupabase } from "./supabase/config";
 
-// Fixed reference date so the demo's "due soon / overdue" stays stable.
+export type { Portfolio };
+
+interface Bundle {
+  properties: Property[];
+  units: Unit[];
+  leases: Lease[];
+  payments: Payment[];
+  repairs: Repair[];
+  expenses: Expense[];
+  activity: ActivityEntry[];
+  now: Date;
+  landlord: string;
+}
+
+// Fixed reference date keeps the demo's "due soon / overdue" stable.
 const DEMO_NOW = new Date("2026-12-18T12:00:00+01:00");
 
-export function landlordName(): string {
-  return DEMO_LANDLORD;
-}
-
-export function getProperties(): Property[] {
-  return properties;
-}
-
-export function getProperty(id: string): Property | undefined {
-  return properties.find((p) => p.id === id);
-}
-
-export function getUnits(propertyId: string): Unit[] {
-  return units.filter((u) => u.propertyId === propertyId);
-}
-
-export function getActiveLease(unitId: string): Lease | undefined {
-  return leases.find((l) => l.unitId === unitId && l.status === "active");
-}
-
-function isPaid(leaseId: string): boolean {
-  return payments.some((p) => p.leaseId === leaseId && p.confirmedBy !== null);
-}
-
-// Rent status for a unit, derived from lease + confirmed payments + due date.
-export function rentStatus(unit: Unit, now: Date = DEMO_NOW): RentStatus {
-  const lease = getActiveLease(unit.id);
-  if (!lease) return "vacant";
-  if (isPaid(lease.id)) return "paid";
-  const due = new Date(lease.dueDate);
-  if (due < now) return "overdue";
-  const soon = new Date(now);
-  soon.setMonth(soon.getMonth() + 3);
-  if (due <= soon) return "due_soon";
-  return "paid"; // confirmed-or-not-yet-due reads as current
-}
-
-export interface Portfolio {
-  properties: number;
-  units: number;
-  occupied: number;
-  vacant: number;
-  occupancyRate: number; // 0..1
-  rentExpected: number;
-  rentCollected: number;
-  rentOverdue: number;
-  openRepairs: number;
-  dueSoon: number;
-}
-
-export function getPortfolio(now: Date = DEMO_NOW): Portfolio {
-  const occupied = units.filter((u) => u.status === "occupied").length;
-  const vacant = units.filter((u) => u.status === "vacant").length;
-
-  let rentExpected = 0;
-  let rentCollected = 0;
-  let rentOverdue = 0;
-  let dueSoon = 0;
-
-  for (const u of units) {
-    const lease = getActiveLease(u.id);
-    if (!lease) continue;
-    rentExpected += lease.rentAmount;
-    const status = rentStatus(u, now);
-    if (status === "paid") rentCollected += lease.rentAmount;
-    if (status === "overdue") rentOverdue += lease.rentAmount;
-    if (status === "due_soon") dueSoon += 1;
+async function getBundle(): Promise<Bundle> {
+  if (hasSupabase()) {
+    const { fetchBundle, currentUserName } = await import("./supabase/queries");
+    const [b, landlord] = await Promise.all([fetchBundle(), currentUserName()]);
+    return { ...b, now: new Date(), landlord };
   }
-
-  const openRepairs = repairs.filter(
-    (r) => r.status !== "confirmed" && r.status !== "completed",
-  ).length;
-
   return {
-    properties: properties.length,
-    units: units.length,
-    occupied,
-    vacant,
-    occupancyRate: units.length ? occupied / units.length : 0,
-    rentExpected,
-    rentCollected,
-    rentOverdue,
-    openRepairs,
-    dueSoon,
+    properties: seedProperties,
+    units: seedUnits,
+    leases: seedLeases,
+    payments: seedPayments,
+    repairs: seedRepairs,
+    expenses: seedExpenses,
+    activity: seedActivity,
+    now: DEMO_NOW,
+    landlord: DEMO_LANDLORD,
   };
 }
 
-export function getRecentActivity(limit = 6) {
-  return [...activity]
-    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
-    .slice(0, limit);
+/* helpers over a bundle */
+
+function activeLease(b: Bundle, unitId: string): Lease | undefined {
+  return b.leases.find((l) => l.unitId === unitId && l.status === "active");
+}
+function paidLeaseIds(b: Bundle): Set<string> {
+  return new Set(
+    b.payments.filter((p) => p.confirmedBy !== null).map((p) => p.leaseId),
+  );
+}
+function isRepairOpen(r: Repair): boolean {
+  return r.status !== "confirmed" && r.status !== "completed";
 }
 
-export function getOpenRepairs(): Repair[] {
-  return repairs.filter((r) => r.status !== "confirmed");
+/* view models */
+
+export interface UnitView {
+  unit: Unit;
+  lease?: Lease;
+  status: RentStatus;
+  openRepairs: number;
+}
+export interface PropertyCard {
+  property: Property;
+  units: number;
+  occupied: number;
+  overdue: number;
+}
+export interface RepairView {
+  repair: Repair;
+  tenantName?: string;
+}
+export interface ActivityView {
+  entry: ActivityEntry;
+  propertyName?: string;
 }
 
-export function getRepairsForUnit(unitId: string): Repair[] {
-  return repairs.filter((r) => r.unitId === unitId);
+/* loaders */
+
+export async function landlordLabel(): Promise<string> {
+  return (await getBundle()).landlord;
 }
 
-export const demoNow = DEMO_NOW;
+export async function loadPortfolio(): Promise<Portfolio> {
+  const b = await getBundle();
+  const leaseByUnit = new Map<string, Lease>();
+  for (const u of b.units) {
+    const l = activeLease(b, u.id);
+    if (l) leaseByUnit.set(u.id, l);
+  }
+  return computePortfolio({
+    propertyCount: b.properties.length,
+    units: b.units,
+    leaseByUnit,
+    paidLeaseIds: paidLeaseIds(b),
+    openRepairs: b.repairs.filter(isRepairOpen).length,
+    now: b.now,
+  });
+}
+
+export async function loadOpenRepairs(): Promise<RepairView[]> {
+  const b = await getBundle();
+  return b.repairs.filter((r) => r.status !== "confirmed").map((repair) => ({
+    repair,
+    tenantName: activeLease(b, repair.unitId)?.tenantName,
+  }));
+}
+
+export async function loadRecentActivity(limit = 6): Promise<ActivityView[]> {
+  const b = await getBundle();
+  const byName = new Map(b.properties.map((p) => [p.id, p.name]));
+  return [...b.activity]
+    .sort((a, z) => new Date(z.at).getTime() - new Date(a.at).getTime())
+    .slice(0, limit)
+    .map((entry) => ({ entry, propertyName: byName.get(entry.propertyId) }));
+}
+
+export async function loadProperties(): Promise<PropertyCard[]> {
+  const b = await getBundle();
+  const paid = paidLeaseIds(b);
+  return b.properties.map((property) => {
+    const units = b.units.filter((u) => u.propertyId === property.id);
+    const overdue = units.filter((u) => {
+      const l = activeLease(b, u.id);
+      return rentStatusFrom(l, l ? paid.has(l.id) : false, b.now) === "overdue";
+    }).length;
+    return {
+      property,
+      units: units.length,
+      occupied: units.filter((u) => u.status === "occupied").length,
+      overdue,
+    };
+  });
+}
+
+export async function loadProperty(
+  id: string,
+): Promise<{ property: Property; units: UnitView[] } | null> {
+  const b = await getBundle();
+  const property = b.properties.find((p) => p.id === id);
+  if (!property) return null;
+  const paid = paidLeaseIds(b);
+  const units = b.units
+    .filter((u) => u.propertyId === id)
+    .map<UnitView>((unit) => {
+      const lease = activeLease(b, unit.id);
+      return {
+        unit,
+        lease,
+        status: rentStatusFrom(lease, lease ? paid.has(lease.id) : false, b.now),
+        openRepairs: b.repairs.filter(
+          (r) => r.unitId === unit.id && r.status !== "confirmed",
+        ).length,
+      };
+    });
+  return { property, units };
+}
+
+// For generateStaticParams in demo mode only.
+export function demoPropertyIds(): string[] {
+  return seedProperties.map((p) => p.id);
+}
