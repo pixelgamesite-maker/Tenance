@@ -116,6 +116,17 @@ src/
 supabase/migrations/     0001_init.sql — schema + row-level security
 ```
 
+### Public marketplace
+
+The public side runs with no login:
+
+- `/` — landing with the navy→orange hero and search
+- `/rent` — browse with filters (city, type, price, inspected-only)
+- `/listing/[id]` — listing detail with the full move-in cost shown upfront
+
+Listings are demo data in `src/lib/listings.ts`. The landlord workspace
+(`/dashboard`, `/properties`) stays behind auth when Supabase is configured.
+
 ### Going live with Supabase
 
 The app detects Supabase from the environment: with no keys it stays in demo
