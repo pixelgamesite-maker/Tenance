@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasSupabase, supabaseUrl, supabaseAnonKey } from "@/lib/supabase/config";
 
-const PUBLIC_PREFIXES = ["/login", "/signup", "/auth"];
+// Public marketplace + auth routes. The landlord workspace stays protected.
+const PUBLIC_PREFIXES = ["/login", "/signup", "/auth", "/rent", "/listing"];
 
 export async function middleware(request: NextRequest) {
   // Demo mode: no backend, no auth — let everything through.
@@ -33,7 +34,8 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PREFIXES.some((p) => path.startsWith(p));
+  const isPublic =
+    path === "/" || PUBLIC_PREFIXES.some((p) => path.startsWith(p));
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
