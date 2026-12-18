@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/*
+  Tenance design tokens.
+  Navy conveys trust (what the product sells); warm orange is the single
+  action accent. Status colours double-code with text labels, never colour alone.
+*/
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #dde2e9;
+  --text: #243041;
+  --muted: #5b6676;
+  --head: #10273f;
+  --navy: #10273f;
+  --navy-700: #1b3a5b;
+  --orange: #f59e42;
+  --orange-ink: #10273f; /* text on orange */
+  --ok: #146c43;
+  --ok-bg: #e7f3ec;
+  --soon: #8a5300;
+  --soon-bg: #fbf0dd;
+  --late: #b3261e;
+  --late-bg: #fbe9e7;
+  --ring: #1b3a5b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1826;
+    --surface: #14263a;
+    --border: #2a3e55;
+    --text: #e4e9f0;
+    --muted: #9fb0c3;
+    --head: #ffffff;
+    --navy: #0c1826;
+    --navy-700: #1b3a5b;
+    --orange: #f5ab57;
+    --orange-ink: #10273f;
+    --ok: #6fd3a0;
+    --ok-bg: #11301f;
+    --soon: #f5c26b;
+    --soon-bg: #322411;
+    --late: #ff9a91;
+    --late-bg: #371d1b;
+    --ring: #6ea8d8;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-head: var(--head);
+  --color-navy: var(--navy);
+  --color-navy-700: var(--navy-700);
+  --color-orange: var(--orange);
+  --color-orange-ink: var(--orange-ink);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-soon: var(--soon);
+  --color-soon-bg: var(--soon-bg);
+  --color-late: var(--late);
+  --color-late-bg: var(--late-bg);
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
