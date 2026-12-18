@@ -116,13 +116,26 @@ src/
 supabase/migrations/     0001_init.sql — schema + row-level security
 ```
 
-### Wiring up Supabase (next phase)
+### Going live with Supabase
 
-`supabase/migrations/0001_init.sql` defines the Postgres schema and row-level
-security. To connect it: create a Supabase project, run the migration, add
-`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`,
-and replace the bodies in `src/lib/data.ts` with Supabase queries. The screen
-code and types stay the same.
+The app detects Supabase from the environment: with no keys it stays in demo
+mode; with keys it uses real auth and queries under row-level security.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In the SQL editor, run `supabase/migrations/0001_init.sql` (schema + RLS).
+3. Copy `.env.local.example` to `.env.local` and fill in
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   (Project Settings → API — the **anon** key, not service_role).
+4. `npm run dev`, open `/signup`, create an account, and sign in.
+5. *(optional)* To get a portfolio to click around, run
+   `supabase/seed_demo.sql` once, then
+   `select tenance_seed_demo('<your-user-uuid>');` (your id is under
+   Authentication → Users).
+
+Auth, route protection (`src/middleware.ts`), the data layer
+(`src/lib/data.ts` + `src/lib/supabase/`), and the first real action
+(confirm a rent payment) are all wired. Creating properties and units from the
+UI is the next step.
 
 ### Stack
 

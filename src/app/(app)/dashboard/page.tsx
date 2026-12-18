@@ -1,30 +1,25 @@
 import Link from "next/link";
 import {
-  getPortfolio,
-  getRecentActivity,
-  getOpenRepairs,
-  getProperty,
-  getActiveLease,
-  demoNow,
+  loadPortfolio,
+  loadRecentActivity,
+  loadOpenRepairs,
 } from "@/lib/data";
 import { naira, relativeTime } from "@/lib/format";
-import {
-  StatCard,
-  Card,
-  RepairStatusBadge,
-  DemoBanner,
-} from "@/components/ui";
+import { StatCard, Card, RepairStatusBadge, DemoBanner } from "@/components/ui";
+import { hasSupabase } from "@/lib/supabase/config";
 
-export default function DashboardPage() {
-  const p = getPortfolio();
-  const activity = getRecentActivity();
-  const repairs = getOpenRepairs();
+export default async function DashboardPage() {
+  const [p, activity, repairs] = await Promise.all([
+    loadPortfolio(),
+    loadRecentActivity(),
+    loadOpenRepairs(),
+  ]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-head">Overview</h1>
-        <DemoBanner />
+        {!hasSupabase() && <DemoBanner />}
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -55,48 +50,42 @@ export default function DashboardPage() {
           <p className="px-4 py-6 text-sm text-muted">Nothing open right now.</p>
         ) : (
           <ul className="divide-y divide-border">
-            {repairs.map((r) => {
-              const lease = getActiveLease(r.unitId);
-              return (
-                <li
-                  key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-head">
-                      {r.ref} · {r.description}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {r.reportedBy}
-                      {r.estimatedCost
-                        ? ` · estimate ${naira(r.estimatedCost)}`
-                        : ""}
-                      {lease ? ` · ${lease.tenantName}` : ""}
-                    </p>
-                  </div>
-                  <RepairStatusBadge status={r.status} />
-                </li>
-              );
-            })}
+            {repairs.map(({ repair, tenantName }) => (
+              <li
+                key={repair.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+              >
+                <div>
+                  <p className="text-sm font-medium text-head">
+                    {repair.ref} · {repair.description}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {repair.reportedBy}
+                    {repair.estimatedCost
+                      ? ` · estimate ${naira(repair.estimatedCost)}`
+                      : ""}
+                    {tenantName ? ` · ${tenantName}` : ""}
+                  </p>
+                </div>
+                <RepairStatusBadge status={repair.status} />
+              </li>
+            ))}
           </ul>
         )}
       </Card>
 
       <Card title="Recent activity">
         <ul className="divide-y divide-border">
-          {activity.map((a) => {
-            const prop = getProperty(a.propertyId);
-            return (
-              <li key={a.id} className="px-4 py-3">
-                <p className="text-sm text-head">{a.action}</p>
-                <p className="text-xs text-muted">
-                  {a.actor}
-                  {prop ? ` · ${prop.name}` : ""} ·{" "}
-                  {relativeTime(a.at, demoNow)}
-                </p>
-              </li>
-            );
-          })}
+          {activity.map(({ entry, propertyName }) => (
+            <li key={entry.id} className="px-4 py-3">
+              <p className="text-sm text-head">{entry.action}</p>
+              <p className="text-xs text-muted">
+                {entry.actor}
+                {propertyName ? ` · ${propertyName}` : ""} ·{" "}
+                {relativeTime(entry.at)}
+              </p>
+            </li>
+          ))}
         </ul>
       </Card>
 
