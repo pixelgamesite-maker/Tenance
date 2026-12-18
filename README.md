@@ -86,4 +86,45 @@ Reminders are not legal notices to quit or of a rent increase.
 
 ## Getting started
 
-Setup instructions will be added when the application is scaffolded.
+Requires Node 20+.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000  (redirects to /dashboard)
+```
+
+The app runs with **no external services**: the landlord dashboard renders the
+demo dataset in `src/lib/seed.ts`, clearly labelled as demo data. `npm run build`
+produces a production build.
+
+### Project layout
+
+```
+src/
+  app/
+    (app)/               landlord workspace (shared sidebar layout)
+      dashboard/         portfolio overview
+      properties/        list + [id] property → units
+    globals.css          design tokens (navy / orange)
+    layout.tsx           root layout, fonts, metadata
+  components/ui.tsx      status badges, cards, demo banner
+  lib/
+    types.ts             domain types (mirror the SQL schema)
+    seed.ts              demo data
+    data.ts              accessors (swap bodies for Supabase later)
+    format.ts            naira / date helpers
+supabase/migrations/     0001_init.sql — schema + row-level security
+```
+
+### Wiring up Supabase (next phase)
+
+`supabase/migrations/0001_init.sql` defines the Postgres schema and row-level
+security. To connect it: create a Supabase project, run the migration, add
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`,
+and replace the bodies in `src/lib/data.ts` with Supabase queries. The screen
+code and types stay the same.
+
+### Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 ·
+Supabase (Postgres) for the next phase.
