@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { filterListings, TYPE_LABEL, type PropertyType } from "@/lib/listings";
+import { TYPE_LABEL, type PropertyType } from "@/lib/listings";
+import { loadListings } from "@/lib/listings-data";
 import { ListingCard } from "@/components/marketplace";
 
 const TYPES: PropertyType[] = [
@@ -36,7 +37,7 @@ export default async function RentPage({
   const maxPrice = num(get("max"));
   const beds = num(get("beds"));
 
-  const results = filterListings({
+  const results = await loadListings({
     city: city || undefined,
     type: type || undefined,
     q: q || undefined,

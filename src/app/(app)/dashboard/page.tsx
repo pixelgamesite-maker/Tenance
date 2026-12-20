@@ -5,8 +5,7 @@ import {
   loadOpenRepairs,
 } from "@/lib/data";
 import { naira, relativeTime } from "@/lib/format";
-import { StatCard, Card, RepairStatusBadge, DemoBanner } from "@/components/ui";
-import { hasSupabase } from "@/lib/supabase/config";
+import { StatCard, Card, RepairStatusBadge } from "@/components/ui";
 
 export default async function DashboardPage() {
   const [p, activity, repairs] = await Promise.all([
@@ -19,7 +18,6 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-head">Overview</h1>
-        {!hasSupabase() && <DemoBanner />}
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

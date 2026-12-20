@@ -93,62 +93,59 @@ npm install
 npm run dev        # http://localhost:3000  (redirects to /dashboard)
 ```
 
-The app runs with **no external services**: the landlord dashboard renders the
-demo dataset in `src/lib/seed.ts`, clearly labelled as demo data. `npm run build`
-produces a production build.
+All data comes from Supabase. With no keys set the app still builds and runs,
+showing empty states (no sample data). `npm run build` produces a production
+build.
 
 ### Project layout
 
 ```
 src/
   app/
+    (marketing)/         public marketplace (landing, /rent, /listing/[id])
     (app)/               landlord workspace (shared sidebar layout)
       dashboard/         portfolio overview
-      properties/        list + [id] property → units
+      properties/        list + [id] property to units
+    login, signup        auth (Google or email/password)
+    auth/callback        OAuth / email-confirm callback
     globals.css          design tokens (navy / orange)
-    layout.tsx           root layout, fonts, metadata
-  components/ui.tsx      status badges, cards, demo banner
+  components/            UI, marketplace, auth form
   lib/
     types.ts             domain types (mirror the SQL schema)
-    seed.ts              demo data
-    data.ts              accessors (swap bodies for Supabase later)
-    format.ts            naira / date helpers
-supabase/migrations/     0001_init.sql — schema + row-level security
+    data.ts              landlord data loaders (Supabase)
+    listings-data.ts     marketplace data loaders (Supabase)
+    supabase/            browser + server clients, queries
+supabase/migrations/     0001_init.sql, 0002_listings.sql
 ```
 
 ### Public marketplace
 
-The public side runs with no login:
+The public side needs no login:
 
-- `/` — landing with the navy→orange hero and search
-- `/rent` — browse with filters (city, type, price, inspected-only)
-- `/listing/[id]` — listing detail with the full move-in cost shown upfront
+- `/` landing with the navy/orange hero and search
+- `/rent` browse with filters (city, type, price, inspected-only)
+- `/listing/[id]` listing detail with the full move-in cost shown upfront
 
-Listings are demo data in `src/lib/listings.ts`. The landlord workspace
-(`/dashboard`, `/properties`) stays behind auth when Supabase is configured.
+Listings come from the `listings` table (published rows only). The landlord
+workspace (`/dashboard`, `/properties`) stays behind auth.
 
-### Going live with Supabase
-
-The app detects Supabase from the environment: with no keys it stays in demo
-mode; with keys it uses real auth and queries under row-level security.
+### Connecting Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql` (schema + RLS).
-3. Copy `.env.local.example` to `.env.local` and fill in
-   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   (Project Settings → API — the **anon** key, not service_role).
-4. `npm run dev`, open `/signup`, create an account, and sign in.
-5. *(optional)* To get a portfolio to click around, run
-   `supabase/seed_demo.sql` once, then
-   `select tenance_seed_demo('<your-user-uuid>');` (your id is under
-   Authentication → Users).
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then
+   `supabase/migrations/0002_listings.sql`.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Project
+   Settings, API, the **anon** key) in `.env.local` locally, or in Railway
+   Variables for the deploy.
+4. **For Google sign-in:** in Supabase, Authentication, Providers, enable
+   Google and add your Google OAuth client ID/secret. Add your site URL and
+   `https://<your-domain>/auth/callback` to the allowed redirect URLs.
+5. Open `/signup`, continue with Google or set an email and password.
 
-Auth, route protection (`src/middleware.ts`), the data layer
-(`src/lib/data.ts` + `src/lib/supabase/`), and the first real action
-(confirm a rent payment) are all wired. Creating properties and units from the
-UI is the next step.
+Add listings by inserting rows into the `listings` table (set `published` to
+true). A publish-from-the-dashboard flow is the next step.
 
 ### Stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 ·
-Supabase (Postgres) for the next phase.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Supabase
+(Postgres, Auth).

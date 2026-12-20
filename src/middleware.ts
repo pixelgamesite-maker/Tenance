@@ -28,10 +28,15 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refreshes the session cookie if needed.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refreshes the session cookie if needed. If Supabase is briefly unreachable,
+  // treat it as "no user" rather than 500-ing every request.
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    user = null;
+  }
 
   const path = request.nextUrl.pathname;
   const isPublic =
