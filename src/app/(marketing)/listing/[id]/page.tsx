@@ -1,12 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  getListing,
-  similarListings,
-  listings,
-  TYPE_LABEL,
-  VERIFICATION_LABEL,
-} from "@/lib/listings";
+import { TYPE_LABEL, VERIFICATION_LABEL } from "@/lib/listings";
+import { loadListing, loadSimilar } from "@/lib/listings-data";
 import {
   PhotoPlaceholder,
   ListingCard,
@@ -14,19 +9,15 @@ import {
   VerificationPills,
 } from "@/components/marketplace";
 
-export function generateStaticParams() {
-  return listings.map((l) => ({ id: l.id }));
-}
-
 export default async function ListingPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const listing = getListing(id);
+  const listing = await loadListing(id);
   if (!listing) notFound();
-  const similar = similarListings(listing);
+  const similar = await loadSimilar(listing);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6">
@@ -108,9 +99,6 @@ export default async function ListingPage({
             >
               Request inspection
             </button>
-            <p className="mt-2 text-xs text-muted">
-              Demo — inspection booking is not wired up yet.
-            </p>
           </div>
         </aside>
       </div>

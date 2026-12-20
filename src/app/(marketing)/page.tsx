@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { listings, TYPE_LABEL, type PropertyType } from "@/lib/listings";
+import { TYPE_LABEL, type PropertyType } from "@/lib/listings";
+import { loadListings } from "@/lib/listings-data";
 import { ListingCard } from "@/components/marketplace";
 
-// Our own navy→orange textured hero (Kyoto-dusk direction). The grain is a
+// Our own navy-to-orange textured hero (Kyoto-dusk direction). The grain is a
 // tiny inline SVG turbulence, kept subtle so it reads as "designed", not noisy.
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E\")";
@@ -16,8 +17,8 @@ const featuredTypes: PropertyType[] = [
   "duplex",
 ];
 
-export default function LandingPage() {
-  const featured = listings.filter((l) => l.available).slice(0, 4);
+export default async function LandingPage() {
+  const featured = (await loadListings()).filter((l) => l.available).slice(0, 4);
 
   return (
     <main>
@@ -38,10 +39,6 @@ export default function LandingPage() {
           <h1 className="max-w-2xl text-3xl font-bold leading-tight md:text-5xl">
             Know what you&apos;ll pay. Know who you&apos;re renting from.
           </h1>
-          <p className="mt-4 max-w-xl text-white/80 md:text-lg">
-            Verified homes across Nigeria with every charge shown upfront — no
-            surprise agent fees, no guesswork.
-          </p>
 
           {/* Search */}
           <form
@@ -70,10 +67,6 @@ export default function LandingPage() {
               Search
             </button>
           </form>
-
-          <p className="mt-4 text-sm text-white/70">
-            Every mandatory fee disclosed before you inspect.
-          </p>
         </div>
       </section>
 
@@ -93,31 +86,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Trust */}
-      <section className="bg-surface">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:grid-cols-3">
-          {[
-            [
-              "No surprise charges",
-              "Rent, agreement, and legal fees are shown and totalled before you commit.",
-            ],
-            [
-              "Verified listings",
-              "Identity, authorization, and inspection checks shown per listing — not one vague badge.",
-            ],
-            [
-              "Accountable management",
-              "Behind every home, a landlord with a documented record of the property.",
-            ],
-          ].map(([title, body]) => (
-            <div key={title}>
-              <h3 className="font-semibold text-head">{title}</h3>
-              <p className="mt-1 text-sm text-muted">{body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* Featured */}
       <section className="mx-auto max-w-6xl px-4 py-10">
         <div className="flex items-center justify-between">
@@ -126,11 +94,17 @@ export default function LandingPage() {
             See all
           </Link>
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((l) => (
-            <ListingCard key={l.id} listing={l} />
-          ))}
-        </div>
+        {featured.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            No homes are listed yet. Check back soon.
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.map((l) => (
+              <ListingCard key={l.id} listing={l} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Landlord CTA */}
@@ -139,15 +113,15 @@ export default function LandingPage() {
           <div>
             <h2 className="text-2xl font-bold">Own property? Manage it from anywhere.</h2>
             <p className="mt-1 text-white/80">
-              Track rent, repairs, and caretakers remotely — see exactly what&apos;s
-              happening with your property.
+              Track rent, repairs, and see exactly what&apos;s happening with your
+              property.
             </p>
           </div>
           <Link
             href="/login"
             className="rounded-lg bg-orange px-5 py-2.5 font-semibold text-orange-ink"
           >
-            List your property
+            Get started
           </Link>
         </div>
       </section>

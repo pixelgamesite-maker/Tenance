@@ -2,16 +2,6 @@
 // In demo mode they compose the seed; when Supabase is configured they compose
 // rows fetched under row-level security. Composition is identical for both.
 
-import {
-  properties as seedProperties,
-  units as seedUnits,
-  leases as seedLeases,
-  payments as seedPayments,
-  repairs as seedRepairs,
-  expenses as seedExpenses,
-  activity as seedActivity,
-  DEMO_LANDLORD,
-} from "./seed";
 import type {
   Property,
   Unit,
@@ -39,26 +29,23 @@ interface Bundle {
   landlord: string;
 }
 
-// Fixed reference date keeps the demo's "due soon / overdue" stable.
-const DEMO_NOW = new Date("2026-12-18T12:00:00+01:00");
+const EMPTY: Bundle = {
+  properties: [],
+  units: [],
+  leases: [],
+  payments: [],
+  repairs: [],
+  expenses: [],
+  activity: [],
+  now: new Date(),
+  landlord: "",
+};
 
 async function getBundle(): Promise<Bundle> {
-  if (hasSupabase()) {
-    const { fetchBundle, currentUserName } = await import("./supabase/queries");
-    const [b, landlord] = await Promise.all([fetchBundle(), currentUserName()]);
-    return { ...b, now: new Date(), landlord };
-  }
-  return {
-    properties: seedProperties,
-    units: seedUnits,
-    leases: seedLeases,
-    payments: seedPayments,
-    repairs: seedRepairs,
-    expenses: seedExpenses,
-    activity: seedActivity,
-    now: DEMO_NOW,
-    landlord: DEMO_LANDLORD,
-  };
+  if (!hasSupabase()) return { ...EMPTY, now: new Date() };
+  const { fetchBundle, currentUserName } = await import("./supabase/queries");
+  const [b, landlord] = await Promise.all([fetchBundle(), currentUserName()]);
+  return { ...b, now: new Date(), landlord };
 }
 
 /* helpers over a bundle */
@@ -177,9 +164,4 @@ export async function loadProperty(
       };
     });
   return { property, units };
-}
-
-// For generateStaticParams in demo mode only.
-export function demoPropertyIds(): string[] {
-  return seedProperties.map((p) => p.id);
 }

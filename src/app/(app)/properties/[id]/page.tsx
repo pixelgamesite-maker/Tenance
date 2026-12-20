@@ -1,15 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { loadProperty, demoPropertyIds } from "@/lib/data";
+import { loadProperty } from "@/lib/data";
 import { naira, shortDate } from "@/lib/format";
-import { RentBadge, UnitStatusBadge, Card, DemoBanner } from "@/components/ui";
+import { RentBadge, UnitStatusBadge, Card } from "@/components/ui";
 import { ConfirmPaymentButton } from "@/components/confirm-payment-button";
-import { hasSupabase } from "@/lib/supabase/config";
-
-// Prerender the demo properties in demo mode; in Supabase mode render on demand.
-export function generateStaticParams() {
-  return hasSupabase() ? [] : demoPropertyIds().map((id) => ({ id }));
-}
 
 export default async function PropertyPage({
   params,
@@ -34,7 +28,6 @@ export default async function PropertyPage({
               {property.area}, {property.city}, {property.state}
             </p>
           </div>
-          {!hasSupabase() && <DemoBanner />}
         </div>
       </div>
 

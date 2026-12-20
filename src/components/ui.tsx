@@ -104,12 +104,3 @@ export function Card({
     </section>
   );
 }
-
-// Honest labelling: the brief requires demo data be clearly distinguished.
-export function DemoBanner() {
-  return (
-    <div className="rounded-lg border border-soon/40 bg-soon-bg px-3 py-2 text-xs text-soon">
-      Demo data — fictional properties, tenants and payments for preview only.
-    </div>
-  );
-}

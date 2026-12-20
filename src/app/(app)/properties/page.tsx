@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { loadProperties } from "@/lib/data";
-import { DemoBanner } from "@/components/ui";
-import { hasSupabase } from "@/lib/supabase/config";
 
 export default async function PropertiesPage() {
   const cards = await loadProperties();
@@ -10,7 +8,6 @@ export default async function PropertiesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-head">Properties</h1>
-        {!hasSupabase() && <DemoBanner />}
       </div>
 
       {cards.length === 0 ? (
